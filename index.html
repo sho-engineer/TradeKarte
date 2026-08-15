@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B1210">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Happy Birthday</title>
+<style>
+/* ── tokens ───────────────────────────────────────────────
+   ink    #0B1210  lacquer black-green
+   forest #143229  deep green (Ritz drawing room)
+   brass  #C9A66B  brass fittings
+   pearl  #F0E9DC  warm paper
+   ember  #FFA24A  candle flame — used ONLY on flame
+   Type: Didot (iOS built-in) for latin display,
+         Hiragino Mincho ProN for Japanese display.
+         No webfonts — the whole thing must work offline in the air.
+─────────────────────────────────────────────────────────── */
+:root{
+  --ink:#0B1210; --forest:#143229; --brass:#C9A66B;
+  --pearl:#F0E9DC; --ember:#FFA24A;
+  --pad: calc(24px + env(safe-area-inset-left));
+  --serif: Didot, "Bodoni 72", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --sans: "Hiragino Sans", -apple-system, system-ui, sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--ink)}
+body{
+  font-family:var(--sans); color:var(--pearl);
+  -webkit-user-select:none; user-select:none;
+  overscroll-behavior:none;
+}
+
+/* ── screens ─────────────────────────────────────────────── */
+.screen{
+  position:fixed; inset:0; display:none;
+  flex-direction:column; z-index:2;
+  padding:calc(28px + env(safe-area-inset-top)) var(--pad) calc(28px + env(safe-area-inset-bottom));
+}
+.screen.on{display:flex}
+.screen.veil{background:
+  radial-gradient(120% 80% at 50% 0%, #1B4034 0%, var(--forest) 42%, var(--ink) 100%)}
+
+/* ── type ────────────────────────────────────────────────── */
+.eyebrow{
+  font-family:var(--serif); font-size:11px; letter-spacing:.38em;
+  text-transform:uppercase; color:var(--brass); margin:0;
+}
+.mark{
+  font-family:var(--serif); font-size:52px; line-height:1;
+  color:var(--brass); margin:0 0 2px;
+}
+.place{
+  font-family:var(--serif); font-size:19px; letter-spacing:.09em;
+  margin:0 0 14px; color:var(--pearl);
+}
+.hint{
+  font-size:16.5px; line-height:2; letter-spacing:.04em;
+  margin:0; color:rgba(240,233,220,.86); max-width:26em;
+}
+.rule{height:1px;background:linear-gradient(90deg,var(--brass),transparent);margin:18px 0;opacity:.55}
+
+/* ── buttons ─────────────────────────────────────────────── */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:.7em;
+  font-family:var(--serif); font-size:16px; letter-spacing:.22em;
+  padding:17px 34px; border-radius:999px; cursor:pointer;
+  border:1px solid var(--brass); background:transparent; color:var(--brass);
+  transition:background .35s, color .35s;
+}
+.btn:active{background:var(--brass); color:var(--ink)}
+.btn:focus-visible{outline:2px solid var(--pearl); outline-offset:3px}
+.btn.solid{background:var(--brass); color:var(--ink); border-color:var(--brass)}
+.ghost{
+  background:none;border:0;color:rgba(240,233,220,.5);
+  font-family:var(--sans);font-size:13px;letter-spacing:.14em;
+  padding:14px; cursor:pointer;
+}
+
+/* ── cover ───────────────────────────────────────────────── */
+#cover{justify-content:center; align-items:center; text-align:center}
+#cover .lead{font-family:var(--serif); font-size:15px; line-height:2.2; letter-spacing:.1em;
+  color:rgba(240,233,220,.75); margin:26px 0 40px}
+#coverArt{width:min(72vw,286px); height:min(72vw,286px)}
+#ready{
+  font-family:var(--sans); font-size:11.5px; letter-spacing:.16em;
+  color:rgba(201,166,107,.62); margin:22px 0 0; min-height:1em;
+}
+
+/* ── home ────────────────────────────────────────────────── */
+#home{justify-content:space-between}
+#cakeWrap{flex:1; display:flex; align-items:center; justify-content:center; min-height:0}
+#cakeCanvas{width:100%; height:100%}
+.card{
+  border-top:1px solid rgba(201,166,107,.35);
+  padding-top:20px;
+}
+#strip{display:block; width:100%; height:44px; margin-top:12px}
+.actions{display:flex; align-items:center; justify-content:space-between; margin-top:26px}
+
+/* ── AR ──────────────────────────────────────────────────── */
+#ar{
+  padding:0;
+  background:radial-gradient(90% 60% at 50% 10%, #1B4034, var(--ink));
+}
+#feed{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; z-index:0;
+}
+#feed.off, #feed2.off{display:none}
+#arCanvas{position:absolute; inset:0; width:100%; height:100%; z-index:1}
+#arHud{
+  position:absolute; z-index:2; left:0; right:0;
+  top:calc(20px + env(safe-area-inset-top));
+  text-align:center; pointer-events:none;
+}
+#arHud .eyebrow{opacity:.9; text-shadow:0 1px 12px rgba(0,0,0,.9)}
+#arNote{
+  margin:8px auto 0; max-width:20em; font-size:13.5px; line-height:1.9;
+  letter-spacing:.05em; color:rgba(240,233,220,.9);
+  text-shadow:0 1px 14px rgba(0,0,0,.95);
+}
+#camWarn{
+  display:none; margin:14px auto 0; max-width:19em;
+  font-size:12px; line-height:1.85; letter-spacing:.04em;
+  color:rgba(201,166,107,.9); text-shadow:0 1px 14px rgba(0,0,0,.95);
+}
+#camWarn.on{display:block}
+#arBack{
+  position:absolute; z-index:3; left:8px;
+  bottom:calc(10px + env(safe-area-inset-bottom));
+}
+#arAct{
+  position:absolute; z-index:3; left:50%; transform:translateX(-50%);
+  bottom:calc(30px + env(safe-area-inset-bottom));
+  display:none;
+}
+#arAct.on{display:inline-flex}
+#muteBtn{
+  position:absolute; z-index:5; right:8px;
+  top:calc(14px + env(safe-area-inset-top));
+  font-family:var(--serif); font-size:17px; letter-spacing:0; color:rgba(201,166,107,.7);
+}
+#muteBtn.off{color:rgba(240,233,220,.28); text-decoration:line-through}
+#coach{
+  position:absolute; inset:0; z-index:5; display:none;
+  align-items:center; justify-content:center; text-align:center;
+  background:rgba(11,18,16,.82);
+}
+#coach.on{display:flex}
+#coach > div{padding:0 24px}
+#coach p{font-family:var(--serif); font-size:19px; line-height:2.2; letter-spacing:.1em; margin:0 0 30px}
+#coach span{font-family:var(--sans); font-size:13px; letter-spacing:.08em; color:rgba(201,166,107,.8)}
+#coachNote{
+  font-family:var(--sans); font-size:11.5px; letter-spacing:.1em;
+  color:rgba(240,233,220,.42); margin:20px 0 0; line-height:1.8;
+}
+#log{margin:4px 0 30px; display:none}
+#log.on{display:block}
+#log div{
+  display:flex; gap:14px; align-items:baseline;
+  font-size:13.5px; line-height:2.3; color:rgba(240,233,220,.62);
+  border-bottom:1px solid rgba(201,166,107,.14); padding-bottom:2px;
+}
+#log b{font-family:var(--serif); font-weight:400; color:var(--brass); letter-spacing:.08em; flex:0 0 auto}
+#log i{font-style:normal; margin-left:auto; color:rgba(240,233,220,.45); flex:0 0 auto}
+#keepWrap{display:none; margin-bottom:28px}
+#keepWrap.on{display:block}
+#keepImg{display:none; width:100%; border:1px solid rgba(201,166,107,.4); border-radius:2px}
+#keepImg.on{display:block}
+#keepNote{display:none; font-size:11.5px; letter-spacing:.14em; color:rgba(240,233,220,.45); margin:12px 0 0; text-align:center}
+#keepNote.on{display:block}
+#tapNote{
+  display:none; font-size:11.5px; letter-spacing:.14em;
+  color:rgba(240,233,220,.35); margin:0 0 22px; text-align:center;
+}
+#tapNote.on{display:block}
+#turn{
+  position:absolute; inset:0; z-index:4; display:none;
+  align-items:center; justify-content:center; text-align:center;
+  background:rgba(11,18,16,.94);
+}
+#turn.on{display:flex}
+#turn p{font-family:var(--serif); font-size:20px; letter-spacing:.12em; line-height:2; margin:0}
+#turn span{font-family:var(--sans); font-size:13px; color:rgba(240,233,220,.55); letter-spacing:.08em}
+
+/* ── 撮影 ── */
+#shot{
+  padding:0;
+  background:radial-gradient(90% 60% at 50% 10%, #1B4034, var(--ink));
+}
+#feed2{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; z-index:0;
+}
+#feed2.mirror{transform:scaleX(-1)}
+#shotCanvas{position:absolute; inset:0; width:100%; height:100%; z-index:1}
+#shotHud{
+  position:absolute; z-index:2; left:0; right:0;
+  top:calc(20px + env(safe-area-inset-top)); text-align:center; pointer-events:none;
+}
+#shotNote{
+  margin:8px auto 0; max-width:20em; font-size:13px; line-height:1.9;
+  letter-spacing:.05em; color:rgba(240,233,220,.9); text-shadow:0 1px 14px rgba(0,0,0,.95);
+}
+#shotBar, #shotDone{
+  position:absolute; z-index:3; left:0; right:0;
+  bottom:calc(26px + env(safe-area-inset-bottom));
+  display:flex; align-items:center; justify-content:space-around; padding:0 12px;
+}
+#shotDone{display:none; justify-content:center; gap:12px; flex-wrap:wrap}
+#shotDone.on{display:flex}
+#shotBar.off{display:none}
+#arShot{
+  position:absolute; z-index:3; left:50%; transform:translateX(-50%);
+  bottom:calc(28px + env(safe-area-inset-bottom));
+  width:70px; height:70px; border-radius:50%; cursor:pointer;
+  background:rgba(240,233,220,.12); border:2px solid rgba(240,233,220,.55);
+  box-shadow:0 0 0 4px rgba(11,18,16,.4); transition:border-color .3s, background .3s;
+}
+#arShot.ready{border-color:var(--brass); background:rgba(201,166,107,.28)}
+#arShot.hide{display:none}
+#arShot:active{background:var(--pearl)}
+#arShot:focus-visible{outline:2px solid var(--brass); outline-offset:4px}
+#shutter{
+  width:70px; height:70px; border-radius:50%; cursor:pointer;
+  background:rgba(240,233,220,.14); border:2px solid var(--pearl);
+  box-shadow:0 0 0 4px rgba(11,18,16,.45);
+}
+#shutter:active{background:var(--pearl)}
+#shutter:focus-visible{outline:2px solid var(--brass); outline-offset:4px}
+
+/* ── reward ──────────────────────────────────────────────── */
+#reward{
+  justify-content:center; align-items:center; text-align:center;
+  overflow-y:auto; -webkit-overflow-scrolling:touch;
+}
+#rewardPhoto{
+  display:none; width:min(56vw, 210px, 27vh); border-radius:2px;
+  border:1px solid rgba(201,166,107,.55); margin-bottom:0;
+}
+#rewardPhoto.on{display:block; cursor:pointer}
+#rewardHint{
+  display:none; font-size:11.5px; letter-spacing:.12em;
+  color:rgba(240,233,220,.45); margin:9px 0 14px;
+}
+#rewardHint.on{display:block}
+#reward > *{flex:0 0 auto}
+#rewardArt{width:110px;height:110px;margin-bottom:4px; flex:0 0 auto}
+#rewardArt.small{width:min(78px,9vh);height:min(78px,9vh)}
+.subrow{display:flex; gap:22px; align-items:center; margin-top:10px}
+#rewardName{font-family:var(--serif); font-size:27px; letter-spacing:.14em; margin:0 0 12px; flex:0 0 auto}
+#rewardLine{font-size:15px; line-height:2; color:rgba(240,233,220,.8); margin:0 0 34px; max-width:20em}
+#shotBtn{margin-top:8px}
+
+/* ── letter ──────────────────────────────────────────────── */
+#letter{justify-content:center; overflow-y:auto; -webkit-overflow-scrolling:touch}
+#letterBody{
+  font-size:16px; line-height:2.5; letter-spacing:.05em;
+  white-space:pre-wrap; margin:22px 0 30px;
+}
+#gallery{display:flex; gap:10px; overflow-x:auto; padding-bottom:10px; margin-bottom:26px}
+#gallery img{
+  height:38vh; border-radius:2px; border:1px solid rgba(201,166,107,.4);
+  flex:0 0 auto; object-fit:cover;
+}
+#gallery:empty{display:none}
+#gallery img{cursor:pointer}
+#saveRow{display:none; margin:0 0 30px; text-align:center}
+#saveRow.on{display:block}
+#saveNote{
+  font-size:11.5px; letter-spacing:.1em; line-height:1.9;
+  color:rgba(240,233,220,.45); margin:14px 0 0;
+}
+#keepSave{display:none; margin-top:16px}
+#keepSave.on{display:inline-flex}
+
+/* ── dev bar ─────────────────────────────────────────────── */
+#dev{
+  position:fixed; z-index:9; left:0; right:0;
+  bottom:env(safe-area-inset-bottom); display:none;
+  justify-content:center; gap:6px; padding:6px;
+  background:rgba(0,0,0,.65); backdrop-filter:blur(6px);
+}
+#dev.on{display:flex}
+#dev button{
+  font-size:11px; letter-spacing:.1em; padding:8px 14px; border-radius:4px;
+  background:rgba(201,166,107,.16); color:var(--brass);
+  border:1px solid rgba(201,166,107,.45);
+}
+
+.fade{animation:fade .8s ease both}
+@keyframes fade{from{opacity:0; transform:translateY(10px)}to{opacity:1; transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .fade{animation:none}
+  .btn{transition:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ 表紙 ══ -->
+<section id="cover" class="screen veil on">
+  <canvas id="coverArt" width="600" height="600"></canvas>
+  <p class="eyebrow">Tokyo &nbsp;—&nbsp; Osaka</p>
+  <p class="lead" id="coverLead">今日は、すこしだけ寄り道をします。<br>ぜんぶ見つけたら、最後に火が灯ります。</p>
+  <button class="btn solid" id="startBtn">はじめる</button>
+  <p id="ready">&nbsp;</p>
+</section>
+
+<!-- ══ 進行 ══ -->
+<section id="home" class="screen veil">
+  <button class="ghost" id="muteBtn" aria-label="音の入り切り">♪</button>
+  <div id="cakeWrap"><canvas id="cakeCanvas"></canvas></div>
+  <div class="card">
+    <p class="eyebrow" id="homeCount">0 / 4 found</p>
+    <canvas id="strip"></canvas>
+    <div class="rule"></div>
+    <p class="mark" id="homeMark">一</p>
+    <p class="place" id="homePlace"></p>
+    <p class="hint" id="homeHint"></p>
+    <div class="actions">
+      <button class="btn" id="searchBtn">さがす</button>
+      <button class="ghost" id="laterBtn">あとで</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══ AR ══ -->
+<section id="ar" class="screen">
+  <video id="feed" class="off" playsinline muted autoplay></video>
+  <canvas id="arCanvas"></canvas>
+  <div id="arHud">
+    <p class="eyebrow" id="arPlace"></p>
+    <p id="arNote"></p>
+    <p id="camWarn"></p>
+  </div>
+  <div id="coach">
+    <div>
+      <p>スマホを持ったまま、<br>ゆっくり見まわしてみて。<br><span>画面に入ったら、シャッターを押す</span></p>
+      <button class="btn solid" id="coachGo">はじめる</button>
+      <p id="coachNote">つづけて、カメラと傾きの利用をたずねます</p>
+    </div>
+  </div>
+  <div id="turn"><p>縦にして、もういちど<br><span>そのほうがよく見えるよ</span></p></div>
+  <button id="arShot" aria-label="撮る"></button>
+  <button class="ghost" id="arBack">もどる</button>
+  <button class="btn solid" id="arAct"></button>
+</section>
+
+<!-- ══ 撮影 ══ -->
+<section id="shot" class="screen">
+  <video id="feed2" class="off" playsinline muted autoplay></video>
+  <canvas id="shotCanvas"></canvas>
+  <div id="shotHud"><p class="eyebrow" id="shotPlace"></p><p id="shotNote">すきな場所に動かして、まんなかのボタンで。</p></div>
+  <div id="shotBar">
+    <button class="ghost" id="flipBtn">切りかえ</button>
+    <button id="shutter" aria-label="撮る"></button>
+    <button class="ghost" id="skipShot">とばす</button>
+  </div>
+  <div id="shotDone">
+    <button class="btn solid" id="keepShot">これにする</button>
+    <button class="ghost" id="saveShotBtn">保存</button>
+    <button class="ghost" id="retakeShot">とりなおす</button>
+  </div>
+</section>
+
+<!-- ══ 発見 ══ -->
+<section id="reward" class="screen veil">
+  <img id="rewardPhoto" alt="いま撮った一枚">
+  <p id="rewardHint">タップすると写真に保存できます</p>
+  <canvas id="rewardArt" width="300" height="300"></canvas>
+  <p id="rewardName"></p>
+  <p id="rewardLine"></p>
+  <button class="btn solid" id="rewardBtn">つづける</button>
+  <div class="subrow">
+    <button class="ghost" id="retakeBtn">撮りなおす</button>
+    <button class="ghost" id="shotBtn">自分と一枚</button>
+  </div>
+</section>
+
+<!-- ══ 手紙 ══ -->
+<section id="letter" class="screen veil">
+  <p class="eyebrow">Happy Birthday</p>
+  <div class="rule"></div>
+  <div id="gallery"></div>
+  <div id="saveRow">
+    <button class="btn" id="saveAll">写真を保存</button>
+    <p id="saveNote"></p>
+  </div>
+  <p id="letterBody"></p>
+  <div id="log"></div>
+  <div id="keepWrap">
+    <button class="btn" id="keepBtn">今日の一枚</button>
+    <img id="keepImg" alt="今日の記念">
+    <button class="btn" id="keepSave">この一枚を保存</button>
+    <p id="keepNote">長押しでも保存できます</p>
+    <p id="tapNote">画面をさわると、いちどに出ます</p>
+  </div>
+  <button class="ghost" id="letterAgain">とじる</button>
+</section>
+
+<div id="dev">
+  <button id="devSkip">次へ進める</button>
+  <button id="devFin">終章へ</button>
+  <button id="devReset">リセット</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   ここだけ書き換えれば中身が変わります
+   ═══════════════════════════════════════════════════════════ */
+const CONFIG = {
+
+  name: "ふうな",
+
+  // ── 旅の章。並べ替えても、増やしても、減らしても動きます ──
+  //   item に使えるもの: plane / star / takoyaki / balloon / key / cup
+  //   turn: 正面から左右どちらへ何度ずらして置くか（狭いほど、その場で見つかる）
+  //   rise: 水平から何度上に置くか（マイナスなら下）
+  chapters: [
+    { mark:"一", place:"羽田空港 ・ 搭乗ゲート", item:"plane",
+      hint:"飛行機の見える窓のあたりを、ゆっくり見わたしてみて。",
+      note:"このへんに、なにかいる。写ったら撮って。", note2:"思ったより高いところかも。",
+      turn:[30, 85], rise:[2, 20],
+      name:"紙飛行機", line:"旅のはじまりを、ひとつ捕まえた。" },
+
+    { mark:"二", place:"機内 ・ 雲の上", item:"star",
+      hint:"窓の外。雲の上には、昼でも星があるらしいよ。",
+      note:"窓のほうへ、そっと。写ったら撮って。", note2:"雲より少し上を。",
+      turn:[8, 26], rise:[-4, 12],      // 座席では体を回せないので、正面のすぐ脇に
+      name:"昼の星", line:"見えないだけで、ずっとあったもの。" },
+
+    { mark:"三", place:"伊丹空港 ・ 到着ロビー", item:"takoyaki",
+      hint:"大阪に着いた合図が、どこかに浮かんでいます。",
+      note:"あたりを見まわして。写ったら撮って。", note2:"うしろも見てみて。",
+      turn:[55, 135], rise:[4, 24],     // 到着ロビーは広いので、しっかり振り向いてもらう
+      name:"たこ焼き", line:"ようこそ大阪。とりあえず、これ。" },
+
+    { mark:"四", place:"ザ・リッツ・カールトン大阪 ・ ロビー", item:"balloon",
+      hint:"天井の高いところを、見上げてみて。",
+      note:"上のほう。写ったら撮って。", note2:"シャンデリアのあたり。",
+      turn:[35, 105], rise:[24, 46],    // 吹き抜けなので、高いところに
+      name:"風船", line:"今日の泊まりは、ここ。" },
+
+    { mark:"五", place:"客室のドアの前", item:"key",
+      hint:"部屋に入るまえに、ドアのまわりを見てみて。",
+      note:"この部屋のどこか。写ったら撮って。", note2:"ドアのわきかも。",
+      turn:[18, 55], rise:[-8, 14],     // 廊下は狭い
+      name:"鍵", line:"ここからは、ふたりの部屋。" },
+
+    // ── ここから下は予定しだい。使わない章は行ごと消してください ──
+    // { mark:"六", place:"ザ・ロビーラウンジ", item:"cup",
+    //   hint:"お茶が来るまでのあいだに、まわりを見てみて。",
+    //   note:"テーブルのあたり。", note2:"もう少し上かも。",
+    //   name:"ティーカップ", line:"甘いものは、まだ続きます。" },
+  ],
+
+  finale: {
+    place:"客室",
+    lead:"ぜんぶ揃った。あとは、部屋で。",
+    hint:"部屋のあかりを少し落として、まんなかで一周してみて。",
+    note:"集めたものが、集まってくる。"
+  },
+
+  // ラストの手紙。改行はそのまま反映されます。
+  message:
+`ふうな、お誕生日おめでとう。
+
+今日は朝から、ずっとそわそわしていました。
+気づかれていたかもしれない。
+
+見つけてもらった五つは、
+東京からここまでの道のりです。
+飛行機と、雲の上と、たこ焼きと、
+このホテルと、この部屋の鍵。
+
+なんでもない移動の時間が、
+あとから思い出になるといいなと思って、
+ひとつずつ置いておきました。
+
+来年も、その次の年も、
+どこかへ一緒に行けますように。`,
+
+  // 写真を出したい場合はここにパスかデータURLを並べる（空でもOK）
+  // 例: photos: ["p1.jpg", "p2.jpg", "p3.jpg"]
+  photos: [],
+
+  blowSensitivity: 0.16,  // 息の判定。反応しなければ下げる（0.10 くらい）
+
+  // カメラの縦方向の画角（度）。置いたものが実際の景色に対して
+  // 滑るときだけ触る。速く動きすぎるなら増やす、遅いなら減らす。
+  fovV: 62
+};
+/* ═══════════════════════════════════════════════════════════ */
+
+
+/* ── 保存（サンドボックス内でも落ちないように） ────────────── */
+const store = (() => {
+  let mem = {}, ok = true;
+  try { localStorage.setItem('_t','1'); localStorage.removeItem('_t'); }
+  catch(e){ ok = false; }
+  return {
+    get(k){ try { return ok ? localStorage.getItem(k) : mem[k]; } catch(e){ return mem[k]; } },
+    set(k,v){ try { ok ? localStorage.setItem(k,v) : (mem[k]=v); } catch(e){ mem[k]=v; } }
+  };
+})();
+
+const KEY = 'bd_progress_v1';
+let found = (() => { try { return JSON.parse(store.get(KEY)) || []; } catch(e){ return []; } })();
+const save = () => store.set(KEY, JSON.stringify(found));
+
+const LOGKEY = 'bd_log_v1';
+let log = (() => { try { return JSON.parse(store.get(LOGKEY)) || []; } catch(e){ return []; } })();
+const saveLog = () => store.set(LOGKEY, JSON.stringify(log));
+
+/* ── 音（音源ファイルは持たない。その場で合成する＝オフラインでも鳴る） ── */
+const audio = (() => {
+  let ac = null, master = null, api;
+  function init(){
+    if (ac){ ac.resume().catch(()=>{}); return; }
+    try{
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+      ac.resume().catch(()=>{});
+    } catch(e){ ac = null; }
+  }
+  function tone(f, t0, dur, gain, type){
+    if (!ac || api.muted) return;
+    const o = ac.createOscillator(), g = ac.createGain(), now = ac.currentTime + t0;
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, now);
+    g.gain.exponentialRampToValueAtTime(gain, now + .014);
+    g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    o.connect(g); g.connect(master); o.start(now); o.stop(now + dur + .05);
+  }
+  // 倍音を足してオルゴールっぽい減衰にする
+  function bell(f, t0, dur, gain){
+    tone(f, t0, dur, gain, 'sine');
+    tone(f*2.01, t0, dur*.5, gain*.35, 'sine');
+    tone(f*3.02, t0, dur*.28, gain*.14, 'sine');
+  }
+  return (api = {
+    init, on: () => !!ac, muted:false,
+    found(){ [784,988,1175,1568].forEach((f,i) => bell(f, i*.085, 1.6, .14)); },
+    gather(){ [523,659,784,1047].forEach((f,i) => bell(f, i*.5, 2.4, .1)); },
+    light(i){ bell([659,784,880,1047][i%4], 0, 1.2, .12); },
+    melody(){
+      [[523,0],[659,.42],[784,.84],[1047,1.26],[988,1.92],[784,2.34],[880,2.76],[1047,3.34]]
+        .forEach(([f,d]) => bell(f, d, 2.4, .12));
+    },
+    puff(){
+      if (!ac || api.muted) return;
+      const len = ac.sampleRate*.5, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 2.2);
+      const src = ac.createBufferSource(); src.buffer = b;
+      const f = ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=520; f.Q.value=.8;
+      const g = ac.createGain(); g.gain.value = .5;
+      src.connect(f); f.connect(g); g.connect(master); src.start();
+    }
+  });
+})();
+
+const PHOTOS = CONFIG.photos.map(src => { const im = new Image(); im.src = src; return im; });
+
+const $ = s => document.querySelector(s);
+const DEV = new URLSearchParams(location.search).has('dev');
+const REDUCED = matchMedia('(prefers-reduced-motion:reduce)').matches;
+if (DEV) $('#dev').classList.add('on');
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  const el = $(id); el.classList.add('on'); el.classList.remove('fade');
+  void el.offsetWidth; el.classList.add('fade');
+}
+
+/* ══ 描画：小物 ════════════════════════════════════════════ */
+const BRASS='#C9A66B', PEARL='#F0E9DC', EMBER='#FFA24A';
+
+function glow(ctx, color, blur, fn){
+  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = blur; fn(); ctx.restore();
+}
+
+const ART = {
+  plane(ctx,s,t){
+    ctx.rotate(Math.sin(t*1.2)*0.12);
+    ctx.fillStyle = PEARL;
+    ctx.beginPath();
+    ctx.moveTo(-s,-s*.55); ctx.lineTo(s*1.05,0); ctx.lineTo(-s,s*.55);
+    ctx.lineTo(-s*.62,0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(20,50,41,.45)';
+    ctx.beginPath();
+    ctx.moveTo(-s,s*.55); ctx.lineTo(s*1.05,0); ctx.lineTo(-s*.62,0); ctx.closePath(); ctx.fill();
+  },
+  star(ctx,s,t){
+    const p = .85 + Math.sin(t*2.4)*.15;
+    ctx.rotate(t*.3);
+    ctx.fillStyle = PEARL;
+    ctx.beginPath();
+    for (let i=0;i<10;i++){
+      const a = -Math.PI/2 + i*Math.PI/5, r = (i%2 ? s*.36 : s)*p;
+      ctx[i?'lineTo':'moveTo'](Math.cos(a)*r, Math.sin(a)*r);
+    }
+    ctx.closePath(); ctx.fill();
+  },
+  takoyaki(ctx,s,t){
+    ctx.fillStyle = '#8A5A2B';
+    ctx.beginPath(); ctx.arc(0,0,s*.8,0,7); ctx.fill();
+    ctx.fillStyle = '#6B3F1C';
+    ctx.beginPath(); ctx.ellipse(0,-s*.18,s*.62,s*.3,0,0,7); ctx.fill();
+    ctx.strokeStyle = '#F5EFE2'; ctx.lineWidth = s*.09; ctx.lineCap='round';
+    ctx.beginPath();
+    for(let i=0;i<3;i++){ ctx.moveTo(-s*.5, -s*.1+i*s*.24); ctx.lineTo(s*.5, -s*.2+i*s*.24); }
+    ctx.stroke();
+    ctx.fillStyle = '#2E5B2E';
+    for(let i=0;i<7;i++){
+      const a = i*1.4;
+      ctx.fillRect(Math.cos(a)*s*.45, Math.sin(a)*s*.35, s*.09, s*.09);
+    }
+    ctx.fillStyle = 'rgba(240,233,220,.85)';
+    const w = Math.sin(t*4)*s*.12;
+    ctx.beginPath();
+    ctx.moveTo(-s*.2,-s*.78); ctx.quadraticCurveTo(w, -s*1.05, s*.22,-s*.8);
+    ctx.quadraticCurveTo(w, -s*.9, -s*.2,-s*.78); ctx.fill();
+  },
+  key(ctx,s,t){                       // ルームキー
+    ctx.rotate(Math.sin(t*.8)*.14);
+    ctx.strokeStyle = BRASS; ctx.lineWidth = s*.16; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(-s*.42, 0, s*.3, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-s*.14, 0); ctx.lineTo(s*.78, 0); ctx.stroke();
+    ctx.lineWidth = s*.13;
+    ctx.beginPath(); ctx.moveTo(s*.5, 0); ctx.lineTo(s*.5, s*.3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s*.74, 0); ctx.lineTo(s*.74, s*.24); ctx.stroke();
+  },
+  cup(ctx,s,t){                       // ティーカップ
+    ctx.fillStyle = 'rgba(240,233,220,.5)';
+    ctx.beginPath(); ctx.ellipse(0, s*.52, s*.78, s*.16, 0,0,7); ctx.fill();
+    ctx.strokeStyle = PEARL; ctx.lineWidth = s*.1;
+    ctx.beginPath(); ctx.arc(s*.5, s*.02, s*.22, -1.1, 1.1); ctx.stroke();
+    ctx.fillStyle = PEARL;
+    ctx.beginPath();
+    ctx.moveTo(-s*.46,-s*.24); ctx.lineTo(s*.46,-s*.24);
+    ctx.quadraticCurveTo(s*.4, s*.4, 0, s*.4);
+    ctx.quadraticCurveTo(-s*.4, s*.4, -s*.46,-s*.24); ctx.fill();
+    ctx.fillStyle = '#8A5A2B';
+    ctx.beginPath(); ctx.ellipse(0,-s*.24, s*.46, s*.11, 0,0,7); ctx.fill();
+    ctx.strokeStyle = 'rgba(240,233,220,.5)'; ctx.lineWidth = s*.055; ctx.lineCap='round';
+    for (let i=0;i<2;i++){
+      const o = (i?-1:1)*s*.16;
+      ctx.beginPath(); ctx.moveTo(o, -s*.4);
+      ctx.quadraticCurveTo(o + Math.sin(t*2+i)*s*.2, -s*.7, o, -s*.95);
+      ctx.stroke();
+    }
+  },
+  balloon(ctx,s,t){
+    ctx.rotate(Math.sin(t*.9)*.09);
+    const g = ctx.createRadialGradient(-s*.3,-s*.45,s*.1,0,0,s);
+    g.addColorStop(0,'#F6E6C4'); g.addColorStop(1,BRASS);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0,-s*.15,s*.62,s*.78,0,0,7); ctx.fill();
+    ctx.fillStyle = BRASS;
+    ctx.beginPath(); ctx.moveTo(-s*.12,s*.6); ctx.lineTo(s*.12,s*.6); ctx.lineTo(0,s*.78); ctx.fill();
+    ctx.strokeStyle='rgba(240,233,220,.6)'; ctx.lineWidth=Math.max(1,s*.035);
+    ctx.beginPath(); ctx.moveTo(0,s*.78);
+    ctx.quadraticCurveTo(Math.sin(t*1.6)*s*.5, s*1.25, Math.sin(t*1.1)*s*.3, s*1.7);
+    ctx.stroke();
+  }
+};
+
+function drawItem(ctx,key,x,y,s,t){
+  ctx.save(); ctx.translate(x,y);
+  glow(ctx, key==='star'?PEARL:BRASS, s*0.9, () => ART[key](ctx,s,t));
+  ctx.restore();
+}
+
+/* ══ 描画：ケーキ（進行度メーター兼、終章の主役） ══════════ */
+function drawCake(ctx, cx, cy, s, lit, t, build=1){
+  const n = CONFIG.chapters.length;
+  ctx.save(); ctx.translate(cx, cy);
+
+  const rise = (1-build) * s*1.6;
+  ctx.globalAlpha = Math.min(1, build*1.6);
+  ctx.translate(0, rise);
+
+  // 皿
+  ctx.fillStyle='rgba(201,166,107,.34)';
+  ctx.beginPath(); ctx.ellipse(0, s*.92, s*1.15, s*.2, 0,0,7); ctx.fill();
+
+  // 下段
+  ctx.fillStyle = '#F3E7D2';
+  ctx.beginPath(); ctx.ellipse(0, s*.86, s*.88, s*.17, 0,0,7); ctx.fill();
+  ctx.fillRect(-s*.88, s*.34, s*1.76, s*.52);
+  ctx.fillStyle = '#E4D2B4';
+  ctx.beginPath(); ctx.ellipse(0, s*.34, s*.88, s*.17, 0,0,7); ctx.fill();
+
+  // 上段
+  ctx.fillStyle = '#F8F0E0';
+  ctx.beginPath(); ctx.ellipse(0, s*.3, s*.6, s*.12, 0,0,7); ctx.fill();
+  ctx.fillRect(-s*.6, -s*.1, s*1.2, s*.4);
+  ctx.fillStyle = '#FFF8EC';
+  ctx.beginPath(); ctx.ellipse(0, -s*.1, s*.6, s*.12, 0,0,7); ctx.fill();
+
+  // クリームのたれ
+  ctx.fillStyle = '#FFF8EC';
+  for(let i=0;i<6;i++){
+    const x = -s*.5 + i*s*.2, h = s*(.1 + (i%3)*.05);
+    ctx.beginPath(); ctx.moveTo(x-s*.07,-s*.1); ctx.lineTo(x+s*.07,-s*.1);
+    ctx.quadraticCurveTo(x, -s*.1+h*1.5, x-s*.07, -s*.1); ctx.fill();
+  }
+
+  // ろうそく：本数が増えても上段からはみ出さないよう間隔を詰める
+  const gapC = n > 1 ? Math.min(s*.26, s*.92/(n-1)) : 0;
+  for(let i=0;i<n;i++){
+    const x = (i - (n-1)/2) * gapC;
+    const y = -s*.14, h = s*.42;
+    ctx.fillStyle = i<lit ? BRASS : 'rgba(201,166,107,.32)';
+    ctx.fillRect(x-s*.035, y-h, s*.07, h);
+    if (i < lit){
+      const f = REDUCED ? 0 : Math.sin(t*7 + i*2.1);
+      const fh = s*.16*(1 + f*.16), fw = s*.055*(1 - f*.1);
+      ctx.save(); ctx.shadowColor = EMBER; ctx.shadowBlur = s*.55;
+      ctx.fillStyle = EMBER;
+      ctx.beginPath();
+      ctx.moveTo(x, y-h-fh);
+      ctx.quadraticCurveTo(x+fw, y-h-fh*.35, x, y-h+s*.015);
+      ctx.quadraticCurveTo(x-fw, y-h-fh*.35, x, y-h-fh);
+      ctx.fill();
+      ctx.fillStyle='#FFF3D6';
+      ctx.beginPath(); ctx.ellipse(x, y-h-fh*.28, fw*.38, fh*.28, 0,0,7); ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+/* ══ 表紙・進行画面のキャンバス ════════════════════════════ */
+function fit(cv){
+  const r = devicePixelRatio || 1, b = cv.getBoundingClientRect();
+  cv.width = Math.max(1, b.width*r); cv.height = Math.max(1, b.height*r);
+  const c = cv.getContext('2d'); c.setTransform(r,0,0,r,0,0); return c;
+}
+
+let homeCtx = null;
+function loopHome(ts){
+  requestAnimationFrame(loopHome);
+  if (!$('#home').classList.contains('on') && !$('#cover').classList.contains('on')) return;
+  const t = ts/1000;
+
+  if ($('#cover').classList.contains('on')){
+    const cv = $('#coverArt'), c = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    c.clearRect(0,0,w,h);
+    drawCake(c, w/2, h*0.62, w*0.3, 0, t, 1);
+    drawItem(c, 'plane', w*0.22, h*0.2 + Math.sin(t)*8, w*0.055, t);
+    drawItem(c, 'star',  w*0.8,  h*0.26 + Math.cos(t*.8)*8, w*0.045, t);
+  }
+
+  if ($('#home').classList.contains('on')){
+    const cv = $('#cakeCanvas');
+    if (!homeCtx || cv._w !== cv.clientWidth) { homeCtx = fit(cv); cv._w = cv.clientWidth; }
+    const w = cv.clientWidth, h = cv.clientHeight;
+    homeCtx.clearRect(0,0,w,h);
+    drawCake(homeCtx, w/2, h*0.6, Math.min(w*0.32, h*0.42), found.length, t, 1);
+
+    // 集めたものが並ぶ棚。空きは細い輪だけ置いて、残りの数が見えるように
+    const st = $('#strip');
+    if (!st._c || st._w !== st.clientWidth){ st._c = fit(st); st._w = st.clientWidth; }
+    const sc = st._c, sw = st.clientWidth, sh = st.clientHeight;
+    sc.clearRect(0,0,sw,sh);
+    const gap = sw / (CONFIG.chapters.length + 1);
+    CONFIG.chapters.forEach((ch,i) => {
+      const x = gap*(i+1), y = sh/2;
+      if (i < found.length) drawItem(sc, ch.item, x, y, sh*0.3, t);
+      else {
+        sc.strokeStyle = 'rgba(201,166,107,.32)'; sc.lineWidth = 1;
+        sc.beginPath(); sc.arc(x, y, sh*0.15, 0, 7); sc.stroke();
+      }
+    });
+  }
+}
+requestAnimationFrame(loopHome);
+
+/* ══ カメラ ════════════════════════════════════════════════ */
+let stream = null;
+
+let facing = 'environment', camErr = null;
+
+/* カメラが使えないとき、理由まで伝える。
+   当日「なぜか映らない」で立ち往生しないように。 */
+function camReason(env){
+  const e = env || {
+    framed: window.self !== window.top,
+    secure: window.isSecureContext,
+    err: camErr
+  };
+  if (e.framed)
+    return 'プレビュー枠の中ではカメラを使えません。公開したURLをSafariで直接開いてください。';
+  if (!e.secure)
+    return 'https で開いていないため、カメラを使えません。';
+  if (e.err && e.err.name === 'NotAllowedError')
+    return 'カメラが許可されていません。アドレス欄の「ぁA」→ Webサイトの設定 → カメラ で許可してください。';
+  if (e.err && e.err.name === 'NotFoundError')
+    return 'カメラが見つかりませんでした。';
+  return 'カメラを使えませんでした。指でなぞれば見まわせます。';
+}
+
+async function camOn(want){
+  if (want) facing = want;
+  if (!want && stream && stream.getVideoTracks().some(t => t.readyState === 'live')) return true;
+  camOff();
+  // まず狙った向きで、だめなら緩めて、最後は何でもいいから映す
+  const wants = [
+    { video:{ facingMode:{ exact:facing }, width:{ideal:1280}, height:{ideal:720} }, audio:false },
+    { video:{ facingMode: facing }, audio:false },
+    { video:true, audio:false }
+  ];
+  camErr = null;
+  for (const wv of wants){
+    try { stream = await navigator.mediaDevices.getUserMedia(wv); break; }
+    catch(e){ stream = null; camErr = e; }
+  }
+  if (!stream){                                  // 失敗しても進行は止めない
+    light.reset();
+    $('#feed').classList.add('off'); $('#feed2').classList.add('off');
+    return false;
+  }
+  const v = arMode === 'shot' ? $('#feed2') : $('#feed');
+  v.srcObject = stream;
+  try { await v.play(); } catch(e){}
+  v.classList.remove('off');
+  return true;
+}
+function camOff(){
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  light.reset();
+  ['#feed', '#feed2'].forEach(id => {
+    const v = $(id);
+    if (v){ v.srcObject = null; v.classList.add('off'); }
+  });
+}
+// iOSは他のアプリに切り替えると映像が止まる。戻ってきたら繋ぎ直す
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !arMode) return;
+  const v = arMode === 'shot' ? $('#feed2') : $('#feed');
+  if (stream && stream.getVideoTracks().every(t => t.readyState === 'live')) v.play().catch(()=>{});
+  else camOn();
+});
+
+/* ══ 姿勢 ══════════════════════════════════════════════════
+   alpha/beta/gamma を角度差のまま使うと、上を向いた瞬間に方位が
+   暴れるし、端末を傾けると物が滑る。姿勢を四元数で持って、
+   ちゃんと投影する。                                          */
+const q = {
+  mul(a,b){ return [
+    a[3]*b[0] + a[0]*b[3] + a[1]*b[2] - a[2]*b[1],
+    a[3]*b[1] - a[0]*b[2] + a[1]*b[3] + a[2]*b[0],
+    a[3]*b[2] + a[0]*b[1] - a[1]*b[0] + a[2]*b[3],
+    a[3]*b[3] - a[0]*b[0] - a[1]*b[1] - a[2]*b[2] ]; },
+  axis(x,y,z,ang){ const s = Math.sin(ang/2); return [x*s, y*s, z*s, Math.cos(ang/2)]; },
+  conj(a){ return [-a[0], -a[1], -a[2], a[3]]; },
+  euler(x,y,z){                                   // YXZ 順
+    const c1=Math.cos(x/2), c2=Math.cos(y/2), c3=Math.cos(z/2);
+    const s1=Math.sin(x/2), s2=Math.sin(y/2), s3=Math.sin(z/2);
+    return [ s1*c2*c3 + c1*s2*s3,
+             c1*s2*c3 - s1*c2*s3,
+             c1*c2*s3 - s1*s2*c3,
+             c1*c2*c3 + s1*s2*s3 ];
+  },
+  rot(a,v){
+    const [x,y,z,w] = a, [vx,vy,vz] = v;
+    const tx = 2*(y*vz - z*vy), ty = 2*(z*vx - x*vz), tz = 2*(x*vy - y*vx);
+    return [ vx + w*tx + y*tz - z*ty,
+             vy + w*ty + z*tx - x*tz,
+             vz + w*tz + x*ty - y*tx ];
+  },
+  slerp(a,b,t){
+    let d = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+    if (d < 0){ b = [-b[0],-b[1],-b[2],-b[3]]; }
+    const o = a.map((v,i) => v + (b[i]-v)*t);
+    const n = Math.hypot(o[0],o[1],o[2],o[3]) || 1;
+    return o.map(v => v/n);
+  }
+};
+
+const HALF = Math.SQRT1_2;
+const pose = {
+  live:false, raw:[0,0,0,1], now:[0,0,0,1], dragYaw:0, dragPitch:0,
+  screenAngle(){
+    // iOS は window.orientation が -90/0/90/180、screen.orientation.angle は 270 を返す。
+    // 姿勢計算は前者の並びを前提にしているので、そちらに寄せる。
+    let a = (typeof window.orientation === 'number')
+      ? window.orientation
+      : ((screen.orientation && screen.orientation.angle) || 0);
+    if (a > 180) a -= 360;
+    return a * Math.PI / 180;
+  },
+  async permit(){
+    const D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === 'function'){
+      try { await D.requestPermission(); } catch(e){}
+    }
+    addEventListener('deviceorientation', e => {
+      if (e.alpha == null && e.beta == null) return;
+      pose.live = true;
+      const a = (e.alpha||0)*Math.PI/180,
+            b = (e.beta ||0)*Math.PI/180,
+            g = (e.gamma||0)*Math.PI/180;
+      let r = q.euler(b, a, -g);
+      r = q.mul(r, [-HALF, 0, 0, HALF]);                 // 端末を立てて構えた姿勢へ
+      r = q.mul(r, q.axis(0,0,1, -pose.screenAngle()));  // 画面の回転ぶんを戻す
+      pose.raw = r;
+    }, true);
+  },
+  fromDrag(){
+    return q.mul(q.axis(0,1,0, -pose.dragYaw  *Math.PI/180),
+                 q.axis(1,0,0,  pose.dragPitch*Math.PI/180));
+  },
+  reset(){ pose.now = pose.live ? pose.raw : pose.fromDrag(); },
+  // 屋内のコンパスは細かく震える。少し遅らせて追う
+  step(){
+    pose.now = q.slerp(pose.now, pose.live ? pose.raw : pose.fromDrag(), REDUCED ? 1 : .22);
+    return pose.now;
+  }
+};
+
+/* ── 投影：ピンホールカメラと同じ式で画面座標に落とす ── */
+function project(dir, w, h){
+  const v = q.rot(q.conj(pose.now), dir);                  // ワールド → カメラ座標
+  const f = (h/2) / Math.tan((CONFIG.fovV*Math.PI/180)/2);
+  const front = -v[2];
+  if (front <= .02) return { x: w/2 + v[0]*1e4, y: h/2 - v[1]*1e4, behind:true };
+  return { x: w/2 + f*v[0]/front, y: h/2 - f*v[1]/front, behind:false };
+}
+
+// 「いま向いている方向から右に yaw 度・上に pitch 度」をワールド座標で作る
+function placeAhead(yawDeg, pitchDeg){
+  const y = yawDeg*Math.PI/180, p = pitchDeg*Math.PI/180;
+  return q.rot(pose.now, [ Math.sin(y)*Math.cos(p), Math.sin(p), -Math.cos(y)*Math.cos(p) ]);
+}
+
+/* ── 明るさを画面を8×8に割って拾う ──
+   全体の平均だけだと、窓の外だけ明るい機内を「暗い場所」と
+   判定してしまい、置いたものが白飛びに溶ける。置く位置の
+   まわりだけを見る。                                        */
+const light = (() => {
+  const N = 8;
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const x = c.getContext('2d', { willReadFrequently:true });
+  let n = 0;
+  const DARK = { r:24, g:44, b:38, l:.14 };          // カメラが無いときの背景に合わせる
+  const out = { ...DARK };
+  const grid = Array.from({length:N*N}, () => ({ ...DARK }));
+  return {
+    out, grid, N,
+    reset(){ Object.assign(out, DARK); grid.forEach(c => Object.assign(c, DARK)); },
+    sample(v){
+      if (!v || !v.videoWidth || (n++ % 8)) return;
+      try {
+        // 画面は object-fit: cover。同じ切り取りで縮めれば、
+        // 升目がそのまま画面上の位置に対応する
+        const ar = innerWidth/innerHeight, vr = v.videoWidth/v.videoHeight;
+        let sw = v.videoWidth, sh = v.videoHeight, sx = 0, sy = 0;
+        if (vr > ar){ sw = v.videoHeight*ar; sx = (v.videoWidth-sw)/2; }
+        else { sh = v.videoWidth/ar; sy = (v.videoHeight-sh)/2; }
+        x.drawImage(v, sx, sy, sw, sh, 0, 0, N, N);
+        const d = x.getImageData(0,0,N,N).data;
+        let R=0, G=0, B=0;
+        for (let i=0;i<N*N;i++){
+          const r=d[i*4], g=d[i*4+1], b=d[i*4+2], cell=grid[i];
+          cell.r=r; cell.g=g; cell.b=b; cell.l=(r*.299+g*.587+b*.114)/255;
+          R+=r; G+=g; B+=b;
+        }
+        out.r=R/(N*N); out.g=G/(N*N); out.b=B/(N*N);
+        out.l=(out.r*.299+out.g*.587+out.b*.114)/255;
+      } catch(e){}
+    },
+    // 画面上の位置（0〜1）まわりの明るさ。境目で急に変わらないよう周囲もならす
+    at(nx, ny){
+      const i = Math.max(0, Math.min(N-1, Math.floor(nx*N)));
+      const j = Math.max(0, Math.min(N-1, Math.floor(ny*N)));
+      let R=0, G=0, B=0, k=0;
+      for (let dj=-1;dj<=1;dj++) for (let di=-1;di<=1;di++){
+        const a=i+di, b=j+dj;
+        if (a<0 || a>=N || b<0 || b>=N) continue;
+        const cell = grid[b*N+a]; R+=cell.r; G+=cell.g; B+=cell.b; k++;
+      }
+      const r=R/k, g=G/k, b=B/k;
+      return { r, g, b, l:(r*.299+g*.587+b*.114)/255 };
+    }
+  };
+})();
+
+const scratch = document.createElement('canvas');
+const sctx = scratch.getContext('2d');
+function drawItemLit(ctx, key, x, y, s, t, alpha, near){
+  const L = near || light.out;
+  const bright = L.l > .42;                 // 窓の外、白い壁、空港のような場所
+  const pad = Math.ceil(s*2.2), size = pad*2;
+  if (scratch.width !== size) scratch.width = scratch.height = size;
+  sctx.setTransform(1,0,0,1,0,0);
+  sctx.clearRect(0,0,size,size);
+  sctx.save(); sctx.translate(pad,pad);
+  // 暗い場所は真鍮の光をまとわせ、明るい場所は逆に濃い縁で浮かせる
+  glow(sctx,
+       bright ? 'rgba(6,10,9,.95)' : (key === 'star' ? PEARL : BRASS),
+       bright ? s*.5 : s*.9,
+       () => ART[key](sctx, s, t));
+  sctx.restore();
+
+  sctx.globalCompositeOperation = 'source-atop';
+  sctx.fillStyle = bright
+    ? `rgba(26,44,38,${.10 + Math.min(.26, (L.l-.42)*.8)})`   // 白飛びしないよう少し沈める
+    : `rgba(${L.r|0},${L.g|0},${L.b|0},.3)`;                  // 部屋の色をまとわせる
+  sctx.fillRect(0,0,size,size);
+  sctx.globalCompositeOperation = 'source-over';
+
+  ctx.save();
+  ctx.globalAlpha = (alpha == null ? 1 : alpha) * (.74 + .26*Math.min(1, L.l*1.7));
+
+  // 明るい背景では、うしろに淡い影を敷いて輪郭を立てる
+  if (bright){
+    const a = Math.min(.5, (L.l-.42)*1.5);
+    const g = ctx.createRadialGradient(x, y, s*.25, x, y, s*2);
+    g.addColorStop(0, `rgba(8,14,12,${a})`);
+    g.addColorStop(.55, `rgba(8,14,12,${a*.5})`);
+    g.addColorStop(1, 'rgba(8,14,12,0)');
+    ctx.save(); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, s*2, 0, 7); ctx.fill(); ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalAlpha *= .3;
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(x, y + s*1.2, s*.8, s*.2, 0, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.drawImage(scratch, x-pad, y-pad);
+  ctx.restore();
+}
+
+/* ══ AR：さがす ════════════════════════════════════════════ */
+const arCv = $('#arCanvas');
+let arCtx = null, arMode = null, raf = 0;
+let target = null, lastDir = null, hold = 0, caught = null, sparks = [], searchT0 = 0, hinted = 0, lastFound = null;
+
+function arFit(){ arCtx = fit(arCv); }
+addEventListener('resize', () => { if (arMode) arFit(); });
+
+let coachThen = null, reuseDir = null;
+
+async function startSearch(){
+  const ch = CONFIG.chapters[found.length];
+  arMode = 'search'; caught = null; hold = 0; sparks = [];
+  $('#arShot').classList.remove('hide','ready');
+  $('#arPlace').textContent = ch.place;
+  $('#arNote').textContent = ch.note;
+  $('#arAct').classList.remove('on');
+  show('#ar'); arFit();
+
+  // はじめの一回だけ、やることを説明してから許可をたずねる
+  if (store.get('bd_coach') !== '1'){
+    $('#coach').classList.add('on');
+    coachThen = () => beginHunt(ch);
+    return;
+  }
+  const okCam = await camOn();
+  showCamWarn(okCam);
+  beginHunt(ch);
+}
+
+function showCamWarn(ok){
+  const el = $('#camWarn');
+  el.textContent = ok ? '' : camReason();
+  el.classList.toggle('on', !ok);
+}
+
+function beginHunt(ch){
+  pose.reset();
+  if (reuseDir){                       // 撮りなおしは同じ場所に出す
+    target = { key: ch.item, dir: reuseDir };
+    reuseDir = null;
+  } else {
+    const side = Math.random() < .5 ? -1 : 1;
+    const tn = ch.turn || [45, 120], rs = ch.rise || [6, 28];
+    target = { key: ch.item, dir: placeAhead(
+      side * (tn[0] + Math.random()*(tn[1]-tn[0])),
+      rs[0] + Math.random()*(rs[1]-rs[0])) };
+  }
+  searchT0 = performance.now()/1000; hinted = 0;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loopAR);
+}
+
+// 説明を読んでから押してもらう。iOSの許可はこの操作の中でしか出せない
+$('#coachGo').addEventListener('click', async () => {
+  store.set('bd_coach', '1');
+  await pose.permit();
+  const okCam = await camOn();
+  $('#coach').classList.remove('on');
+  showCamWarn(okCam);
+  const f = coachThen; coachThen = null;
+  if (f) f();
+});
+
+// 端末の向きが取れない環境（PCでの確認など）は指で見まわす
+(() => {
+  const el = $('#ar'); let px = 0, py = 0;
+  el.addEventListener('touchstart', e => { px = e.touches[0].clientX; py = e.touches[0].clientY; }, {passive:true});
+  el.addEventListener('touchmove', e => {
+    if (pose.live) return;
+    const p = e.touches[0];
+    pose.dragYaw -= (p.clientX-px)*.22;
+    pose.dragPitch = Math.max(-80, Math.min(80, pose.dragPitch + (p.clientY-py)*.22));
+    px = p.clientX; py = p.clientY;
+  }, {passive:true});
+  el.addEventListener('mousemove', e => {
+    if (pose.live || !e.buttons) return;
+    pose.dragYaw -= e.movementX*.22;
+    pose.dragPitch = Math.max(-80, Math.min(80, pose.dragPitch + e.movementY*.22));
+  });
+})();
+
+function screenPos(){
+  return project(target.dir, arCv.clientWidth, arCv.clientHeight);
+}
+
+function loopAR(ts){
+  raf = requestAnimationFrame(loopAR);
+  const t = ts/1000;
+  const w = arCv.clientWidth, h = arCv.clientHeight;
+  // 横持ちは姿勢の計算が別物になる。素直に縦へ戻してもらう
+  $('#turn').classList.toggle('on', innerWidth > innerHeight);
+  arCtx.clearRect(0,0,w,h);
+  if (arMode === 'search') drawSearch(t,w,h);
+  else drawFinale(t,w,h);
+}
+
+function drawSearch(t,w,h){
+  pose.step();
+  light.sample($('#feed'));
+  const p = screenPos();
+  const s = Math.min(w,h) * 0.11;
+  const onScreen = !p.behind && p.x > -s && p.x < w+s && p.y > -s && p.y < h+s;
+
+  if (!caught){
+    const el = t - searchT0;
+    const ch = CONFIG.chapters[found.length];
+    if (el > 22 && hinted < 1){ hinted = 1; $('#arNote').textContent = ch.note2 || ch.note; }
+    if (el > 45 && hinted < 2){ hinted = 2; }
+    if (hinted >= 2){
+      const dx = p.x - w/2, dy = p.y - h/2;
+      const near = !p.behind && Math.hypot(dx, dy) < Math.min(w,h)*0.55;
+      $('#arNote').textContent = p.behind ? 'うしろのほう' : (near ? 'もうすぐそこ' : 'まだ遠い');
+    }
+    // 画面外なら、へりに細い矢印を出して方向だけ教える
+    if (!onScreen){
+      const a = Math.atan2(p.y - h/2, p.x - w/2);
+      const rad = Math.min(w,h)*0.36;
+      const ax = w/2 + Math.cos(a)*rad, ay = h/2 + Math.sin(a)*rad;
+      arCtx.save(); arCtx.translate(ax,ay); arCtx.rotate(a);
+      arCtx.globalAlpha = .5 + Math.sin(t*3)*.25;
+      arCtx.fillStyle = BRASS;
+      arCtx.beginPath(); arCtx.moveTo(14,0); arCtx.lineTo(-9,-8); arCtx.lineTo(-9,8);
+      arCtx.closePath(); arCtx.fill(); arCtx.restore();
+    } else {
+      drawItemLit(arCtx, target.key, p.x, p.y, s, t, null, light.at(p.x/w, p.y/h));
+    }
+    // 画面に入っているときだけシャッターが真鍮色になる
+    $('#arShot').classList.toggle('ready', onScreen);
+  } else {
+    drawReveal(arCtx, w, h, t - caught.t0);
+  }
+}
+
+/* ── 撮った写真の縁が光り、その光が小物に変わる ──
+   0.0-0.3  シャッターの白い明滅
+   0.2-1.1  額縁が上中央から一周して描かれ、光がその上を走る
+   1.1-1.9  四隅が中心へ吸い込まれ、輪郭が一点に集まる
+   1.6-2.6  小物が現れて、火花が散る                        */
+function rectPoint(x, y, w, h, f){
+  const per = 2*(w+h);
+  let d = (((f % 1) + 1) % 1) * per + w/2;     // 上辺の中央から時計回り
+  d %= per;
+  if (d < w) return [x+d, y];
+  d -= w; if (d < h) return [x+w, y+d];
+  d -= h; if (d < w) return [x+w-d, y+h];
+  d -= w; return [x, y+h-d];
+}
+
+function drawReveal(x, w, h, e){
+  const r = caught;
+  // 写真そのもの
+  const shrink = 1 - .16 * Math.min(1, Math.max(0, (e-.15)/.7));
+  const pw = w*shrink, ph = h*shrink;
+  const px = (w-pw)/2, py = (h-ph)/2;
+  const fade = e > 1.9 ? Math.max(0, 1 - (e-1.9)/.7) : 1;
+  if (r.img && r.img.complete && r.img.naturalWidth){
+    x.save(); x.globalAlpha = fade;
+    x.drawImage(r.img, px, py, pw, ph);
+    x.restore();
+  }
+
+  // 縁がぐるりと描かれる
+  const draw = Math.min(1, Math.max(0, (e-.2)/.9));
+  if (draw > 0 && e < 1.35){
+    x.save();
+    x.strokeStyle = BRASS; x.lineWidth = 2.5;
+    x.shadowColor = BRASS; x.shadowBlur = 18;
+    x.globalAlpha = .95;
+    x.beginPath();
+    const steps = Math.max(2, Math.round(draw*160));
+    for (let i=0;i<=steps;i++){
+      const [ax,ay] = rectPoint(px, py, pw, ph, (i/160));
+      i ? x.lineTo(ax,ay) : x.moveTo(ax,ay);
+    }
+    x.stroke();
+    // 走る光
+    if (draw < 1){
+      x.lineWidth = 4; x.shadowBlur = 30; x.strokeStyle = PEARL;
+      x.beginPath();
+      for (let i=0;i<=14;i++){
+        const [ax,ay] = rectPoint(px, py, pw, ph, draw - i/160*0.9);
+        i ? x.lineTo(ax,ay) : x.moveTo(ax,ay);
+      }
+      x.stroke();
+    }
+    x.restore();
+  }
+
+  // 縁が中心へ吸い込まれる
+  const pull = Math.min(1, Math.max(0, (e-1.15)/.75));
+  if (pull > 0 && pull < 1){
+    const ez = pull*pull*(3-2*pull);
+    const cw = pw*(1-ez), chh = ph*(1-ez);
+    const cx2 = w/2 - cw/2, cy2 = h/2 - chh/2;
+    x.save();
+    x.globalAlpha = 1 - ez*.35;
+    x.strokeStyle = BRASS; x.lineWidth = 2.5 + ez*4;
+    x.shadowColor = BRASS; x.shadowBlur = 20 + ez*45;
+    x.strokeRect(cx2, cy2, cw, chh);
+    x.restore();
+  }
+
+  // 小物になる
+  const pop = Math.min(1, Math.max(0, (e-1.55)/.55));
+  if (pop > 0){
+    const s = Math.min(w,h)*0.11;
+    const sc = pop < .7 ? .25 + (pop/.7)*1.05 : 1.3 - ((pop-.7)/.3)*.3;
+    drawItemLit(x, r.key, w/2, h/2, s*sc, e, null, light.at(.5, .5));
+  }
+
+  // 火花
+  sparks = sparks.filter(k => k.life > 0);
+  sparks.forEach(k => {
+    k.x += k.vx; k.y += k.vy; k.vy += .12; k.life -= .016;
+    x.globalAlpha = Math.max(0, k.life);
+    x.fillStyle = PEARL;
+    x.beginPath(); x.arc(k.x, k.y, k.r, 0, 7); x.fill();
+  });
+  x.globalAlpha = 1;
+
+  // シャッターの明滅
+  if (e < .32){
+    x.save(); x.globalAlpha = Math.max(0, .85 - e/.32*.85);
+    x.fillStyle = '#fff'; x.fillRect(0,0,w,h); x.restore();
+  }
+}
+
+function shoot(){
+  if (caught || !target) return;
+  const w = arCv.clientWidth, h = arCv.clientHeight;
+  const p = screenPos();
+  const onScreen = !p.behind && p.x > -w*.1 && p.x < w*1.1 && p.y > -h*.1 && p.y < h*1.1;
+  if (!onScreen){
+    $('#arNote').textContent = 'まだ写っていないみたい。';
+    if (navigator.vibrate) navigator.vibrate([12,60,12]);
+    return;
+  }
+  const ch = CONFIG.chapters[found.length];
+  const s = Math.min(w,h) * 0.11;
+  const photo = composePhoto($('#feed'), {
+    key: target.key, x: p.x/w, y: p.y/h, s: s/Math.min(w,h),
+    place: ch.place, mirror: false
+  });
+  const data = photo.toDataURL('image/jpeg', 0.7);
+  const img = new Image(); img.src = data;
+
+  caught = { t0: performance.now()/1000, key: target.key, img, data };
+  $('#arShot').classList.add('hide');
+  $('#arNote').textContent = '';
+  sparks = [];
+  audio.found();
+  if (navigator.vibrate) navigator.vibrate(30);
+
+  // 縁が集まりきる頃に火花
+  setTimeout(() => {
+    for (let i=0;i<46;i++){
+      const a = Math.random()*7, v = 2+Math.random()*6;
+      sparks.push({ x:w/2, y:h/2, vx:Math.cos(a)*v, vy:Math.sin(a)*v,
+                    r:1+Math.random()*2.6, life:1 });
+    }
+  }, 1550);
+
+  setTimeout(() => {
+    lastFound = ch;
+    found.push(ch.item); save();
+    log.push({ place: ch.place, name: ch.name, at: Date.now() }); saveLog();
+    shots.push({ data, place: ch.place, at: Date.now() }); saveShots();
+    cancelAnimationFrame(raf); arMode = null; camOff();
+    $('#rewardName').textContent = ch.name;
+    $('#rewardLine').textContent = found.length >= CONFIG.chapters.length
+      ? (CONFIG.finale.lead || ch.line) : ch.line;
+    const rc = $('#rewardArt').getContext('2d');
+    rc.clearRect(0,0,300,300);
+    drawItem(rc, ch.item, 150, 150, 76, performance.now()/1000);
+    $('#rewardPhoto').src = data;
+    $('#rewardPhoto').classList.add('on');
+    $('#rewardHint').textContent = 'タップすると写真に保存できます';
+    $('#rewardHint').classList.add('on');
+    $('#rewardArt').classList.add('small');
+    $('#retakeBtn').style.display = '';
+    lastDir = target.dir;
+    show('#reward');
+  }, 2900);
+}
+
+$('#arShot').addEventListener('click', shoot);
+
+
+
+
+/* ── 祝いの文字。画面幅に収まるよう字送りごと縮める ── */
+const GREETING = 'HAPPY BIRTHDAY';
+function greetingMetrics(x, w){
+  let fs = Math.min(w*0.086, 40), track = fs*0.40;
+  const face = f => `400 ${f}px Didot, "Bodoni 72", serif`;
+  const measure = () => {
+    x.font = face(fs);
+    const wid = [...GREETING].map(c => x.measureText(c).width);
+    return { wid, total: wid.reduce((a,b) => a+b, 0) + track*(GREETING.length-1) };
+  };
+  let m = measure();
+  const maxW = w*0.84;
+  if (m.total > maxW){                      // はみ出すなら字も送りも同じ割合で詰める
+    const k = maxW/m.total;
+    fs *= k; track *= k;
+    m = measure();
+  }
+  return { fs, track, wid: m.wid, total: m.total, face: face(fs) };
+}
+
+function drawGreeting(x, w, h, e){
+  const topY = h*0.17;
+  x.save();
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const g = greetingMetrics(x, w);
+  x.font = g.face;
+  let x0 = w/2 - g.total/2;
+  [...GREETING].forEach((c,i) => {
+    const d = Math.min(1, Math.max(0, (e - .45 - i*.075)/.55));
+    const ez = 1 - Math.pow(1-d, 3);
+    x.globalAlpha = ez;
+    x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 14;
+    x.fillStyle = BRASS;
+    x.fillText(c, x0 + g.wid[i]/2, topY - (1-ez)*18);
+    x0 += g.wid[i] + g.track;
+  });
+  // 真鍮の線が両側へ伸びる
+  const dl = Math.min(1, Math.max(0, (e-1.7)/.9));
+  if (dl > 0){
+    x.globalAlpha = dl*.75; x.shadowBlur = 0;
+    x.strokeStyle = BRASS; x.lineWidth = 1;
+    x.beginPath();
+    x.moveTo(w/2 - g.total/2*dl, topY + g.fs*.86);
+    x.lineTo(w/2 + g.total/2*dl, topY + g.fs*.86);
+    x.stroke();
+  }
+  // 名前
+  const dn = Math.min(1, Math.max(0, (e-2.2)/.8));
+  if (dn > 0){
+    x.globalAlpha = dn;
+    x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 14;
+    x.fillStyle = PEARL;
+    x.font = `400 ${Math.min(w*0.078, 34)}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+    x.fillText(CONFIG.name, w/2, topY + g.fs*1.75 + (1-dn)*8);
+  }
+  x.restore();
+  return g;
+}
+
+/* ══ AR：終章 ══════════════════════════════════════════════ */
+let fin = null, mic = null;
+
+async function startFinale(){
+  arMode = 'finale';
+  $('#arPlace').textContent = CONFIG.finale.place;
+  $('#arNote').textContent = CONFIG.finale.note;
+  $('#arAct').classList.remove('on');
+  show('#ar'); arFit();
+  await camOn();
+
+  pose.reset();
+  fin = {
+    t0: performance.now()/1000,
+    lit: 0, blown: false, phase: 'gather',
+    litPlayed: 0,
+    // 集めた4つを部屋のあちこちに置く。見まわすと順に視界に入ってくる
+    orbs: CONFIG.chapters.map((c,i) => {
+      const nn = CONFIG.chapters.length;
+      const a = (i - (nn-1)/2) * (nn > 1 ? Math.min(74, 290/(nn-1)) : 0);
+      return { key: c.item, a, dir: placeAhead(a, 6 + (i%2)*11) };
+    }),
+    conf: []
+  };
+  audio.gather();
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loopAR);
+  listenForBlow();
+}
+
+function drawFinale(t,w,h){
+  const e = t - fin.t0;
+  pose.step();
+  light.sample($('#feed'));
+  const s = Math.min(w,h) * 0.26;
+  const cx = w/2, cy = h*0.56;
+
+  // 集合：部屋を見まわすと、集めた4つがケーキの位置に寄ってくる
+  const gather = Math.min(1, e/4.2);
+  const ease = gather*gather*(3-2*gather);
+  fin.orbs.forEach((o,i) => {
+    if (gather >= 1) return;
+    // 部屋に浮いている位置 → ろうそくの先端へ吸い寄せられる
+    const p0 = project(o.dir, w, h);
+    const fx = p0.behind ? cx + (o.a > 0 ? w : -w) : p0.x;
+    const fy = p0.behind ? h*0.32 : p0.y;
+    const gapC = fin.orbs.length > 1 ? Math.min(s*.26, s*.92/(fin.orbs.length-1)) : 0;
+    const tx = cx + (i - (fin.orbs.length-1)/2) * gapC;
+    const ty = cy - s*0.56;
+    const ox = fx + (tx-fx)*ease, oy = fy + (ty-fy)*ease;
+    drawItemLit(arCtx, o.key, ox, oy,
+      Math.min(w,h)*0.09 * (1 - ease*0.72), t, null, light.at(ox/w, oy/h));
+  });
+
+  // ケーキが立ち上がる
+  const build = Math.max(0, Math.min(1, (e-3.2)/1.6));
+  if (build > 0){
+    // 1本ずつ火が灯る
+    const want = Math.floor(Math.max(0, (e-4.8)/0.55));
+    fin.lit = fin.blown ? 0 : Math.min(CONFIG.chapters.length, want);
+    if (!fin.blown && fin.lit > fin.litPlayed){ audio.light(fin.lit-1); fin.litPlayed = fin.lit; }
+    drawCake(arCtx, cx, cy, s, fin.lit, t, build);
+  }
+
+  // 消して、という案内
+  if (!fin.blown && e > 7.2 && fin.phase === 'gather'){
+    fin.phase = 'blow';
+    $('#arNote').textContent = mic
+      ? 'ろうそくに、息を吹きかけて。'
+      : '画面をタップして、火を消して。';
+    if (!mic){ $('#arAct').textContent = 'ふっと消す'; $('#arAct').classList.add('on'); }
+    // マイクが効かないとき用の逃げ道
+    setTimeout(() => {
+      if (!fin.blown){ $('#arAct').textContent = 'ふっと消す'; $('#arAct').classList.add('on'); }
+    }, 9000);
+  }
+
+  // 紙吹雪
+  if (fin.blown){
+    if (fin.conf.length === 0){
+      for (let i=0;i<130;i++) fin.conf.push({
+        x: Math.random()*w, y: -Math.random()*h*0.9,
+        vy: 1.4+Math.random()*3, vx:(Math.random()-.5)*1.1,
+        w: 3+Math.random()*6, h: 5+Math.random()*9,
+        rot: Math.random()*7, vr:(Math.random()-.5)*.22,
+        c: [BRASS, PEARL, '#F2C879', '#E8DCC4'][i%4]
+      });
+    }
+    fin.conf.forEach(p => {
+      p.x += p.vx + Math.sin(t*2+p.y*.02)*.5; p.y += p.vy; p.rot += p.vr;
+      arCtx.save(); arCtx.translate(p.x,p.y); arCtx.rotate(p.rot);
+      arCtx.fillStyle = p.c; arCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h); arCtx.restore();
+    });
+    // けむり
+    const sm = Math.min(1,(t - fin.blowT));
+    arCtx.globalAlpha = Math.max(0,.5 - sm*.5);
+    arCtx.strokeStyle = '#DDD'; arCtx.lineWidth = 3; arCtx.lineCap='round';
+    const nC = CONFIG.chapters.length;
+    const gapS = nC > 1 ? Math.min(s*.26, s*.92/(nC-1)) : 0;
+    for(let i=0;i<nC;i++){
+      const x = cx + (i-(nC-1)/2)*gapS;
+      arCtx.beginPath(); arCtx.moveTo(x, cy-s*.56);
+      arCtx.quadraticCurveTo(x+Math.sin(t*2+i)*18, cy-s*.56-40*sm, x, cy-s*.56-80*sm);
+      arCtx.stroke();
+    }
+    arCtx.globalAlpha = 1;
+
+    drawGreeting(arCtx, w, h, t - fin.blowT);
+
+    // 火が消えたあと、写真がケーキのまわりを回る
+    if (PHOTOS.length){
+      const k = Math.min(1, (t - fin.blowT)/1.4);
+      PHOTOS.map((im,i) => {
+        const a = t*0.42 + i*(6.283/PHOTOS.length);
+        return { im, z: Math.sin(a), x: cx + Math.cos(a)*w*0.3 };
+      }).sort((p,q) => p.z - q.z).forEach(p => {
+        if (!p.im.complete || !p.im.naturalWidth) return;
+        const depth = (p.z+1)/2;
+        const sc2 = (.55 + .45*depth) * k;
+        const ph = Math.min(w,h)*0.3*sc2, pw = ph * (p.im.naturalWidth/p.im.naturalHeight);
+        const py = cy - s*1.05;
+        arCtx.save();
+        arCtx.globalAlpha = (.5 + .5*depth) * k;
+        arCtx.drawImage(p.im, p.x-pw/2, py-ph/2, pw, ph);
+        arCtx.strokeStyle = BRASS; arCtx.lineWidth = 1.5;
+        arCtx.strokeRect(p.x-pw/2, py-ph/2, pw, ph);
+        arCtx.restore();
+      });
+      arCtx.globalAlpha = 1;
+    }
+  }
+}
+
+function blowOut(){
+  if (!fin || fin.blown) return;
+  fin.blown = true; fin.blowT = performance.now()/1000; fin.lit = 0;
+  $('#arNote').textContent = '';
+  $('#arAct').classList.remove('on');
+  audio.puff(); setTimeout(() => audio.melody(), 420);
+  if (navigator.vibrate) navigator.vibrate([40,60,40]);
+  if (mic){ mic.stop(); mic = null; }
+  setTimeout(openLetter, 7400);
+}
+$('#arAct').addEventListener('click', blowOut);
+$('#arCanvas').addEventListener('click', () => { if (arMode==='finale' && fin && fin.phase==='blow') blowOut(); });
+
+// 息の検出。定常音（音楽・空調・テレビ）で誤って消えないように、
+// 「暗騒音より急に持ち上がった」かつ「特定の音程に偏っていない」ものだけ拾う
+async function listenForBlow(){
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false }});
+    const ac = new (window.AudioContext||window.webkitAudioContext)();
+    await ac.resume().catch(()=>{});
+    const an = ac.createAnalyser(); an.fftSize = 512;
+    ac.createMediaStreamSource(st).connect(an);
+    const buf = new Uint8Array(an.frequencyBinCount);
+    let over = 0, floor = 0, alive = true, warm = 0;
+    mic = { stop(){ alive=false; st.getTracks().forEach(t=>t.stop()); ac.close().catch(()=>{}); } };
+    (function tick(){
+      if (!alive) return;
+      requestAnimationFrame(tick);
+      an.getByteFrequencyData(buf);
+      let sum = 0, peak = 0;
+      for (let i=1;i<14;i++){ sum += buf[i]; if (buf[i] > peak) peak = buf[i]; }
+      const level = sum/(13*255);
+      const tone  = sum ? peak/sum : 1;          // 1本の音に偏っていれば大きい＝音楽や機械音
+      warm++;
+      floor = warm < 45 ? Math.max(floor, level) : floor*0.985 + level*0.015;
+      const burst = level > floor*1.7 + .035 && level > CONFIG.blowSensitivity && tone < .30;
+      over = burst ? over+1 : 0;
+      if (warm > 45 && over > 10 && fin && fin.phase === 'blow') blowOut();
+    })();
+  } catch(e){ mic = null; }
+}
+
+
+/* ══ 撮影（見つけた小物といっしょに一枚） ════════════════
+   小物は指で動かせる。前と後ろのカメラを切り替えられる。     */
+const SHOTS = 'bd_shots_v1';
+let shots = (() => { try { return JSON.parse(store.get(SHOTS)) || []; } catch(e){ return []; } })();
+const shotCv = $('#shotCanvas');
+let sCtx = null, booth = null, sraf = 0;
+
+function saveShots(){
+  // 端末の保存領域は無限ではないので、入らなければ古いものから諦める
+  for (let i = 0; i < 3; i++){
+    try { store.set(SHOTS, JSON.stringify(shots)); return true; }
+    catch(e){ shots.shift(); }
+  }
+  return false;
+}
+
+async function startShot(ch){
+  arMode = 'shot';
+  booth = { key: ch.item, place: ch.place, x: .5, y: .42, s: .13, frozen: null, drag: false };
+  $('#shotPlace').textContent = ch.place;
+  $('#shotNote').textContent = 'すきな場所に動かして、まんなかのボタンで。';
+  $('#shotBar').classList.remove('off');
+  $('#shotDone').classList.remove('on');
+  show('#shot');
+  sCtx = fit(shotCv);
+  await camOn('user');                       // プリクラなので、まずは自分側
+  $('#feed2').classList.toggle('mirror', facing === 'user');
+  cancelAnimationFrame(sraf); sraf = requestAnimationFrame(loopShot);
+}
+
+function endShot(){
+  cancelAnimationFrame(sraf); booth = null; arMode = null; camOff();
+  facing = 'environment';
+}
+
+function loopShot(ts){
+  sraf = requestAnimationFrame(loopShot);
+  if (!booth) return;
+  const w = shotCv.clientWidth, h = shotCv.clientHeight, t = ts/1000;
+  if (!sCtx || shotCv._w !== w){ sCtx = fit(shotCv); shotCv._w = w; }
+  sCtx.clearRect(0, 0, w, h);
+  if (booth.frozen){
+    if (booth.frozenImg && booth.frozenImg.complete)
+      sCtx.drawImage(booth.frozenImg, 0, 0, w, h);
+    return;
+  }
+  light.sample($('#feed2'));
+  drawItemLit(sCtx, booth.key, booth.x*w, booth.y*h, Math.min(w,h)*booth.s, t,
+              null, light.at(booth.x, booth.y));
+  frame(sCtx, w, h, Math.min(w,h)/390, booth.place);
+}
+
+/* 額縁と署名。撮る前の画面と、書き出す画像で同じものを描く */
+function frame(x, w, h, k, place){
+  x.save();
+  x.strokeStyle = 'rgba(201,166,107,.75)'; x.lineWidth = 1.5*k;
+  x.strokeRect(14*k, 14*k, w-28*k, h-28*k);
+  x.fillStyle = 'rgba(11,18,16,.42)';
+  x.fillRect(14*k, h-70*k, w-28*k, 56*k);
+  x.fillStyle = '#C9A66B';
+  x.font = `${11*k}px "Hiragino Sans", sans-serif`;
+  x.textAlign = 'left';
+  x.fillText(place, 30*k, h-42*k);
+  x.fillStyle = 'rgba(240,233,220,.7)';
+  x.fillText(new Date().toLocaleString('ja-JP', { month:'numeric', day:'numeric',
+             hour:'2-digit', minute:'2-digit' }), 30*k, h-24*k);
+  x.textAlign = 'right';
+  x.fillStyle = 'rgba(201,166,107,.85)';
+  x.font = `${10*k}px Didot, serif`;
+  x.fillText('TOKYO — OSAKA', w-30*k, h-32*k);
+  x.restore();
+}
+
+/* 映像＋小物＋額縁を1枚に焼く。ARと撮影画面で共通 */
+function composePhoto(video, o){
+  const OW = 720, OH = 960;                    // 3:4 で書き出す
+  const c = document.createElement('canvas'); c.width = OW; c.height = OH;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0B1210'; x.fillRect(0, 0, OW, OH);
+  if (video && video.videoWidth){
+    // object-fit: cover と同じ切り取りにする
+    const vr = video.videoWidth / video.videoHeight, or_ = OW/OH;
+    let sw = video.videoWidth, sh = video.videoHeight, sx = 0, sy = 0;
+    if (vr > or_){ sw = video.videoHeight*or_; sx = (video.videoWidth-sw)/2; }
+    else { sh = video.videoWidth/or_; sy = (video.videoHeight-sh)/2; }
+    x.save();
+    if (o.mirror){ x.translate(OW, 0); x.scale(-1, 1); }
+    x.drawImage(video, sx, sy, sw, sh, 0, 0, OW, OH);
+    x.restore();
+  }
+  if (o.key) drawItemLit(x, o.key, o.x*OW, o.y*OH, Math.min(OW,OH)*o.s, 0,
+                         null, light.at(o.x, o.y));
+  frame(x, OW, OH, OW/390, o.place);
+  return c;
+}
+
+function takeShot(){
+  const c = composePhoto($('#feed2'), { key: booth.key, x: booth.x, y: booth.y,
+    s: booth.s, place: booth.place, mirror: facing === 'user' });
+  booth.frozen = c.toDataURL('image/jpeg', 0.7);
+  const im = new Image(); im.src = booth.frozen; booth.frozenImg = im;
+  $('#shotBar').classList.add('off');
+  $('#shotDone').classList.add('on');
+  $('#shotNote').textContent = '';
+  audio.found();
+  if (navigator.vibrate) navigator.vibrate(20);
+}
+
+// 指で小物を動かす
+(() => {
+  const pt = e => {
+    const b = shotCv.getBoundingClientRect();
+    const c = e.touches ? e.touches[0] : e;
+    return { x: (c.clientX-b.left)/b.width, y: (c.clientY-b.top)/b.height };
+  };
+  const move = e => {
+    if (!booth || booth.frozen) return;
+    const p = pt(e);
+    booth.x = Math.max(.12, Math.min(.88, p.x));
+    booth.y = Math.max(.12, Math.min(.82, p.y));
+  };
+  shotCv.addEventListener('touchstart', move, { passive:true });
+  shotCv.addEventListener('touchmove',  move, { passive:true });
+  shotCv.addEventListener('mousedown',  move);
+  shotCv.addEventListener('mousemove', e => { if (e.buttons) move(e); });
+})();
+
+$('#shutter').addEventListener('click', takeShot);
+$('#retakeShot').addEventListener('click', () => {
+  booth.frozen = null; booth.frozenImg = null;
+  $('#shotBar').classList.remove('off');
+  $('#shotDone').classList.remove('on');
+  $('#shotNote').textContent = 'すきな場所に動かして、まんなかのボタンで。';
+});
+$('#saveShotBtn').addEventListener('click', async () => {
+  if (!booth || !booth.frozen) return;
+  const r = await savePhotos([booth.frozen], null);
+  $('#shotNote').textContent = r === 'shared' ? '保存できました'
+    : r === 'download' ? 'ダウンロードしました' : '';
+});
+
+$('#keepShot').addEventListener('click', () => {
+  shots.push({ data: booth.frozen, place: booth.place, at: Date.now() });
+  const okSave = saveShots();
+  endShot();
+  if (!okSave) $('#homeHint').textContent += '';
+  renderHome();
+});
+$('#skipShot').addEventListener('click', () => { endShot(); renderHome(); });
+$('#flipBtn').addEventListener('click', async () => {
+  if (!booth || booth.frozen) return;
+  await camOn(facing === 'user' ? 'environment' : 'user');
+  $('#feed2').classList.toggle('mirror', facing === 'user');
+});
+
+/* ══ 手紙 ══════════════════════════════════════════════════ */
+let typing = 0;
+
+function typeOut(el, text, done){
+  clearInterval(typing);
+  if (REDUCED){ el.textContent = text; return done && done(); }
+  el.textContent = '';
+  let i = 0;
+  typing = setInterval(() => {
+    el.textContent = text.slice(0, ++i);
+    if (i >= text.length){ clearInterval(typing); typing = 0; done && done(); }
+  }, 46);
+}
+
+// 待ちきれないときは、画面をさわれば一気に出る
+$('#letterBody').addEventListener('click', () => {
+  if (!typing) return;
+  clearInterval(typing); typing = 0;
+  $('#letterBody').textContent = CONFIG.message;
+  $('#tapNote').classList.remove('on');
+  renderLog(); $('#keepWrap').classList.add('on');
+});
+
+/* ── 写真をカメラロールへ ──
+   iOS Safari は共有シートに files を渡せる。そこから
+   「画像を保存」でアルバムへ、Googleフォトが入っていれば
+   その場で送れる。対応していない環境ではダウンロードに落とす。 */
+function dataURLtoFile(d, name){
+  const [head, b64] = d.split(',');
+  const mime = (head.match(/:(.*?);/) || [,'image/jpeg'])[1];
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+  return new File([arr], name, { type: mime });
+}
+
+async function savePhotos(list, note){
+  if (!list.length) return 'empty';
+  const files = list.map((d,i) => dataURLtoFile(d, `${CONFIG.name}-${i+1}.jpg`));
+  if (navigator.canShare && navigator.canShare({ files })){
+    try {
+      await navigator.share({ files });
+      if (note) note.textContent = '保存できました';
+      return 'shared';
+    } catch(e){
+      if (e && e.name === 'AbortError') return 'cancel';
+      if (note) note.textContent = '共有を開けませんでした。写真を長押しでも保存できます';
+      return 'fail';
+    }
+  }
+  files.forEach(f => {                       // 共有に対応していない端末
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  if (note) note.textContent = 'ダウンロードしました';
+  return 'download';
+}
+
+$('#saveAll').addEventListener('click', async () => {
+  const list = shots.length ? shots.map(sh => sh.data) : CONFIG.photos;
+  $('#saveNote').textContent = '共有シートを開いています…';
+  const r = await savePhotos(list, $('#saveNote'));
+  if (r === 'cancel') $('#saveNote').textContent = '';
+});
+
+$('#keepSave').addEventListener('click', async () => {
+  const src = $('#keepImg').src;
+  if (!src) return;
+  const r = await savePhotos([src], $('#keepNote'));
+  if (r === 'cancel') $('#keepNote').textContent = '長押しでも保存できます';
+});
+
+function renderLog(){
+  const box = $('#log');
+  box.innerHTML = '';
+  if (!log.length) return;
+  log.forEach(r => {
+    const d = document.createElement('div');
+    const time = new Date(r.at).toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit' });
+    d.innerHTML = `<b>${time}</b><span>${r.place}</span><i>${r.name}</i>`;
+    box.appendChild(d);
+  });
+  box.classList.add('on');
+}
+
+/* 記念の一枚。長押しでカメラロールに入れられるように画像で出す */
+function makeKeepsake(){
+  const W = 1080, H = 1350;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#17392F'); g.addColorStop(1, '#0B1210');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(201,166,107,.42)'; x.lineWidth = 2;
+  x.strokeRect(54, 54, W-108, H-108);
+
+  x.textAlign = 'center';
+  x.fillStyle = BRASS; x.font = '400 30px Didot, "Bodoni 72", serif';
+  x.fillText('T O K Y O   —   O S A K A', W/2, 232);
+
+  drawCake(x, W/2, H*0.44, 250, CONFIG.chapters.length, 0, 1);
+
+  const n = CONFIG.chapters.length;
+  CONFIG.chapters.forEach((ch, i) => {
+    drawItem(x, ch.item, W/2 + (i - (n-1)/2)*156, H*0.695, 44, 0);
+  });
+
+  x.fillStyle = PEARL; x.font = '400 60px "Hiragino Mincho ProN", "Yu Mincho", serif';
+  x.fillText(`${CONFIG.name}、おめでとう`, W/2, H*0.845);
+  x.fillStyle = 'rgba(240,233,220,.5)'; x.font = '400 28px "Hiragino Sans", sans-serif';
+  x.fillText(new Date().toLocaleDateString('ja-JP', { year:'numeric', month:'long', day:'numeric' }),
+             W/2, H*0.905);
+  return c.toDataURL('image/png');
+}
+
+$('#keepBtn').addEventListener('click', () => {
+  try {
+    $('#keepImg').src = makeKeepsake();
+    $('#keepImg').classList.add('on');
+    $('#keepNote').classList.add('on');
+    $('#keepSave').classList.add('on');
+    $('#keepBtn').style.display = 'none';
+  } catch(e){ $('#keepNote').textContent = '画像を作れませんでした'; $('#keepNote').classList.add('on'); }
+});
+
+function openLetter(){
+  cancelAnimationFrame(raf); arMode = null; camOff();
+  const g = $('#gallery'); g.innerHTML = '';
+  const srcs = shots.length ? shots.map(sh => sh.data) : CONFIG.photos;
+  srcs.forEach(src => {
+    const im = new Image(); im.src = src; im.alt = '';
+    im.addEventListener('click', () => savePhotos([src], $('#saveNote')));
+    g.appendChild(im);
+  });
+  $('#log').classList.remove('on');
+  $('#keepWrap').classList.remove('on');
+  $('#keepImg').classList.remove('on');
+  $('#keepNote').classList.remove('on');
+  $('#keepSave').classList.remove('on');
+  $('#keepNote').textContent = '長押しでも保存できます';
+  $('#saveRow').classList.remove('on');
+  $('#keepBtn').style.display = '';
+  found = CONFIG.chapters.map(c => c.item); save();
+  store.set('bd_done','1');
+  show('#letter');
+  const first = store.get('bd_letter_seen') !== '1';
+  store.set('bd_letter_seen', '1');
+  const finish = () => {
+    $('#tapNote').classList.remove('on');
+    renderLog();
+    $('#keepWrap').classList.add('on');
+    if (shots.length || CONFIG.photos.length){
+      $('#saveRow').classList.add('on');
+      $('#saveNote').textContent = shots.length
+        ? `${shots.length}枚。1枚だけなら、その写真をタップ`
+        : '';
+    }
+  };
+  if (first){
+    $('#tapNote').classList.add('on');
+    typeOut($('#letterBody'), CONFIG.message, finish);
+  } else {
+    $('#letterBody').textContent = CONFIG.message;   // 二度目は待たせない
+    finish();
+  }
+}
+
+/* ══ オフライン ════════════════════════════════════════════
+   機内で開いても動くように、一度読んだものは端末に残す。      */
+if ('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(() => {
+    $('#ready').textContent = 'この端末に保存済み — 機内でも開けます';
+    navigator.serviceWorker.ready.then(r => {
+      if (r.active && CONFIG.photos.length) r.active.postMessage({ cache: CONFIG.photos });
+    });
+  }).catch(() => { $('#ready').textContent = ''; });
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.ready) $('#ready').textContent = '写真もふくめて保存済み';
+  });
+}
+
+/* ══ 進行 ══════════════════════════════════════════════════ */
+function renderHome(){
+  $('#startBtn').textContent = found.length ? 'つづきから' : 'はじめる';
+  const n = CONFIG.chapters.length;
+  $('#homeCount').textContent = `${found.length} / ${n} found`;
+  if (found.length >= n){
+    $('#homeMark').textContent = '終';
+    $('#homePlace').textContent = CONFIG.finale.place;
+    $('#homeHint').textContent = CONFIG.finale.hint;
+    $('#searchBtn').textContent = 'はじめる';
+  } else {
+    const ch = CONFIG.chapters[found.length];
+    $('#homeMark').textContent = ch.mark;
+    $('#homePlace').textContent = ch.place;
+    $('#homeHint').textContent = ch.hint;
+    $('#searchBtn').textContent = 'さがす';
+  }
+  show('#home');
+}
+
+audio.muted = store.get('bd_mute') === '1';
+function paintMute(){
+  $('#muteBtn').classList.toggle('off', audio.muted);
+  $('#muteBtn').setAttribute('aria-pressed', audio.muted ? 'true' : 'false');
+}
+paintMute();
+$('#muteBtn').addEventListener('click', () => {
+  audio.muted = !audio.muted;
+  store.set('bd_mute', audio.muted ? '1' : '0');
+  paintMute();
+  if (!audio.muted) audio.light(0);
+});
+
+$('#startBtn').textContent = found.length ? 'つづきから' : 'はじめる';
+$('#startBtn').addEventListener('click', async () => {
+  // 許可ダイアログは操作の直後にしか出せないので、ここで両方まとめて通す
+  audio.init();
+  if (store.get('bd_done') === '1') openLetter(); else renderHome();
+});
+$('#searchBtn').addEventListener('click', () => {
+  found.length >= CONFIG.chapters.length ? startFinale() : startSearch();
+});
+$('#laterBtn').addEventListener('click', () => show('#cover'));
+$('#rewardBtn').addEventListener('click', renderHome);
+// 撮ったその場で保存できるようにしておく。
+// 端末の保存領域が逼迫すると古い写真から諦める作りなので、
+// 最後の手紙まで待たずに救い出せる道を残す。
+$('#rewardPhoto').addEventListener('click', async () => {
+  const src = $('#rewardPhoto').src;
+  if (!src) return;
+  const note = $('#rewardHint');
+  const r = await savePhotos([src], note);
+  if (r === 'cancel') note.textContent = 'タップすると写真に保存できます';
+});
+
+$('#shotBtn').addEventListener('click', () => startShot(lastFound));
+
+// 気に入らなければ、同じ場所でもう一度
+$('#retakeBtn').addEventListener('click', () => {
+  if (!found.length) return;
+  found.pop(); save();
+  log.pop(); saveLog();
+  shots.pop(); saveShots();
+  reuseDir = lastDir;
+  startSearch();
+});
+$('#arBack').addEventListener('click', () => {
+  cancelAnimationFrame(raf); arMode = null; camOff();
+  if (mic){ mic.stop(); mic = null; }
+  renderHome();
+});
+$('#letterAgain').addEventListener('click', () => show('#cover'));
+
+// 表紙のひとことに名前を入れる
+$('#coverLead').innerHTML =
+  `${CONFIG.name}へ。今日は、すこしだけ寄り道をします。<br>ぜんぶ見つけたら、最後に火が灯ります。`;
+
+/* ══ 動作確認用（?dev=1 のときだけ） ═══════════════════════ */
+$('#devSkip').addEventListener('click', () => {
+  if (found.length < CONFIG.chapters.length) found.push(CONFIG.chapters[found.length].item);
+  save(); cancelAnimationFrame(raf); arMode=null; camOff(); renderHome();
+});
+$('#devFin').addEventListener('click', () => {
+  found = CONFIG.chapters.map(c=>c.item); save();
+  cancelAnimationFrame(raf); arMode=null; startFinale();
+});
+$('#devReset').addEventListener('click', () => {
+  found = []; save(); log = []; saveLog(); shots = []; saveShots();
+  store.set('bd_done','0'); store.set('bd_coach','0'); store.set('bd_letter_seen','0');
+  cancelAnimationFrame(raf); arMode=null; camOff(); show('#cover');
+});
+</script>
+</body>
+</html>
